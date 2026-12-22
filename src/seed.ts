@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { config } from './config/config';
 import Logging from './library/Logging';
+import Activity from './models/Activity';
 import Block from './models/Block';
 import DateModel from './models/Date';
 import Grade from './models/Grade';
@@ -9,7 +10,7 @@ import Plan from './models/Plan';
 import Report from './models/Report';
 import SafetyAlert from './models/SafetyAlert';
 import User from './models/User';
-import { CHAT_USERS, alertsSeed, blocksSeed, gradesSeed, messagesSeed, plansSeed, reportsSeed, usersSeed } from './seed-data';
+import { CHAT_USERS, activitiesSeed, alertsSeed, blocksSeed, gradesSeed, messagesSeed, plansSeed, reportsSeed, usersSeed } from './seed-data';
 import { openDateIfMutual } from './services/DateService';
 
 // Llena la base de datos con los datos de ejemplo de seed-data.ts.
@@ -36,15 +37,16 @@ const seed = async () => {
             `Borrados ${users.deletedCount} usuarios, ${grades.deletedCount} votos, ${dates.deletedCount} Dates y ${plans.deletedCount} Planes`
         );
 
-        // Lo que cuelga de los usuarios y de los Dates: mensajes, bloqueos, partes y alertas
-        const [messages, blocks, reports, alerts] = await Promise.all([
+        // Lo que cuelga de los usuarios y de los Dates: mensajes, bloqueos, partes, alertas y extraescolares
+        const [messages, blocks, reports, alerts, activities] = await Promise.all([
             Message.deleteMany({}),
             Block.deleteMany({}),
             Report.deleteMany({}),
-            SafetyAlert.deleteMany({})
+            SafetyAlert.deleteMany({}),
+            Activity.deleteMany({})
         ]);
         Logging.warning(
-            `Borrados ${messages.deletedCount} mensajes, ${blocks.deletedCount} bloqueos, ${reports.deletedCount} partes y ${alerts.deletedCount} alertas`
+            `Borrados ${messages.deletedCount} mensajes, ${blocks.deletedCount} bloqueos, ${reports.deletedCount} partes, ${alerts.deletedCount} alertas y ${activities.deletedCount} extraescolares`
         );
     }
 
@@ -215,6 +217,11 @@ const seed = async () => {
     }
 
     Logging.info(`Alertas creadas: ${alertsSeed.length}`);
+
+    // Extraescolares: quien la recomienda se guarda por su id, como el resto de referencias
+    await Activity.insertMany(activitiesSeed.map((activity) => ({ ...activity, creadoPor: idOf(activity.creadoPor) })));
+
+    Logging.info(`Extraescolares creadas: ${activitiesSeed.length}`);
 };
 
 seed()

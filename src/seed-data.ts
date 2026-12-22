@@ -1,3 +1,4 @@
+import type { ActivityCategory } from './models/Activity';
 import { GradeValue } from './models/Grade';
 import type { PlanStatus } from './models/Plan';
 import type { ReportReason, ReportSeverity, ReportStatus } from './models/Report';
@@ -344,4 +345,41 @@ export interface AlertSeed {
 export const alertsSeed: AlertSeed[] = [
     { user: 'laia@example.com', with: 'pau@example.com', message: 'Me siento incómoda, ¿podéis llamarme?', status: 'open' },
     { user: 'user@example.com', with: 'oriol@example.com', status: 'attended' }
+];
+
+// Extraescolares: sitios de verdad de Castelldefels que recomienda alguien que ha ido en una cita.
+// creadoPor: el correo de quien la recomienda. Una no tiene horario, porque es opcional
+export interface ActivitySeed {
+    nombre: string;
+    ubicacion: string;
+    categoria: ActivityCategory;
+    coordenadas: { latitud: number; longitud: number };
+    horario?: string;
+    creadoPor: string;
+}
+
+export const activitiesSeed: ActivitySeed[] = [
+    {
+        nombre: 'Paseo por la playa al atardecer',
+        ubicacion: 'Platja de Castelldefels',
+        categoria: 'paseo',
+        coordenadas: { latitud: 41.2668, longitud: 1.9845 },
+        creadoPor: 'laia@example.com'
+    },
+    {
+        nombre: 'Visita al castillo',
+        ubicacion: 'Castell de Castelldefels',
+        categoria: 'cultura',
+        coordenadas: { latitud: 41.2836, longitud: 1.9773 },
+        horario: 'Fines de semana por la mañana',
+        creadoPor: 'pau@example.com'
+    },
+    {
+        nombre: 'Remar en kayak',
+        ubicacion: 'Canal Olímpic de Catalunya',
+        categoria: 'deporte',
+        coordenadas: { latitud: 41.2876, longitud: 2.0075 },
+        horario: 'De lunes a domingo, de 10:00 a 18:00',
+        creadoPor: 'user@example.com'
+    }
 ];
