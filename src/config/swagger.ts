@@ -4,6 +4,7 @@ import j2s from 'joi-to-swagger';
 import { Schemas } from '../middleware/Joi';
 import { DATE_CLOSED_REASONS, DATE_STATUSES } from '../models/Date';
 import { PLAN_STATUSES } from '../models/Plan';
+import { ACTIVITY_CATEGORIES } from '../models/Activity';
 import { REPORT_REASONS, REPORT_SEVERITIES, REPORT_STATUSES } from '../models/Report';
 import { ALERT_STATUSES, ALERT_TYPES } from '../models/SafetyAlert';
 import { MAX_TRUSTED_CONTACTS } from '../models/User';
@@ -33,6 +34,8 @@ const { swagger: reportInput } = j2s(Schemas.report.create);
 const { swagger: reportReviewInput } = j2s(Schemas.report.review);
 const { swagger: safetyAlertInput } = j2s(Schemas.safetyAlert.create);
 const { swagger: safetyAlertAttendInput } = j2s(Schemas.safetyAlert.attend);
+const { swagger: activityInput } = j2s(Schemas.activity.create);
+const { swagger: activityUpdateInput } = j2s(Schemas.activity.update);
 
 // Lo que devuelve la API no es igual a lo que se envía: lleva el _id y las fechas que
 // pone MongoDB, y el usuario nunca devuelve la contraseña.
@@ -327,6 +330,44 @@ const alertExample = {
     updatedAt: '2026-11-03T20:10:00.000Z'
 };
 
+// Una actividad del mapa: un sitio que recomienda alguien que ha ido allí en una cita
+const activitySchema = {
+    type: 'object',
+    properties: {
+        ...storedFields,
+        nombre: { type: 'string', maxLength: 100 },
+        ubicacion: { type: 'string', maxLength: 100 },
+        categoria: { type: 'string', enum: [...ACTIVITY_CATEGORIES] },
+        coordenadas: {
+            type: 'object',
+            properties: { latitud: { type: 'number', minimum: -90, maximum: 90 }, longitud: { type: 'number', minimum: -180, maximum: 180 } }
+        },
+        horario: { type: 'string', maxLength: 200 },
+        creadoPor: userSummary,
+        cita: { type: 'string', description: 'Id del Date en el que fueron a ese sitio' },
+        comentarios: {
+            type: 'array',
+            items: {
+                type: 'object',
+                properties: { _id: { type: 'string' }, usuario: userSummary, texto: { type: 'string', maxLength: 500 }, fecha: { type: 'string', format: 'date-time' } }
+            }
+        }
+    }
+};
+
+const activityExample = {
+    _id: '6ab3f2fe9c500204a7d5ffa1',
+    nombre: 'Tarde de pádel',
+    ubicacion: 'Club de Pádel Castelldefels',
+    categoria: 'deporte',
+    coordenadas: { latitud: 41.2756, longitud: 1.9867 },
+    horario: 'De lunes a viernes, de 17:00 a 22:00',
+    creadoPor: gradeExample.from,
+    comentarios: [],
+    createdAt: '2026-12-22T10:00:00.000Z',
+    updatedAt: '2026-12-22T10:00:00.000Z'
+};
+
 const swaggerPath = (filePath: string) => filePath.replace(/\\/g, '/');
 
 const swaggerDocument = swaggerJsdoc({
@@ -356,6 +397,10 @@ const swaggerDocument = swaggerJsdoc({
                 name: 'Alerts',
                 description:
                     'El botón de ayuda: el estudiante pide ayuda y los admin la reciben al momento (socket, eventos alert:new y alert:updated) y la atienden'
+            },
+            {
+                name: 'Activities',
+                description: 'El mapa de actividades: sitios que recomienda la gente que ha ido allí en una cita. Cualquiera las ve y las crea; solo quien la creó la edita y solo el admin la borra'
             }
         ],
         // Por defecto todas las rutas piden el token (el candado de Swagger).
@@ -400,7 +445,10 @@ const swaggerDocument = swaggerJsdoc({
                 Report: reportSchema,
                 SafetyAlertInput: safetyAlertInput,
                 SafetyAlertAttendInput: safetyAlertAttendInput,
-                SafetyAlert: safetyAlertSchema
+                SafetyAlert: safetyAlertSchema,
+                ActivityInput: activityInput,
+                ActivityUpdateInput: activityUpdateInput,
+                Activity: activitySchema
             },
             responses: {
                 LoginOk: okResponse(
@@ -524,6 +572,12 @@ const swaggerDocument = swaggerJsdoc({
                         }
                     },
                     { alerts: [alertExample], total: 2, page: 1, pages: 1 }
+                ),
+                ActivityOne: okResponse('Una actividad, con quien la recomienda', { type: 'object', properties: { activity: activitySchema } }, { activity: activityExample }),
+                ActivityList: okResponse(
+                    'Todas las actividades, para el mapa (sin paginar)',
+                    { type: 'object', properties: { activities: { type: 'array', items: activitySchema } } },
+                    { activities: [activityExample] }
                 ),
                 AlreadyBlocked: errorResponse('Ya había un bloqueo a esa persona', 'Ya tienes bloqueada a esta persona'),
                 NotArchived: errorResponse('Solo se puede eliminar para siempre un usuario archivado', 'Archiva el usuario antes de eliminarlo'),

@@ -2,6 +2,7 @@ import Joi, { ObjectSchema } from 'joi';
 
 import { NextFunction, Request, Response } from 'express';
 
+import { ACTIVITY_CATEGORIES } from '../models/Activity';
 import { DATE_STATUSES, DateStatus } from '../models/Date';
 import { GRADE_VALUES, GradeValue, IGrade } from '../models/Grade';
 import { MESSAGE_MAX_LENGTH } from '../models/Message';
@@ -473,6 +474,43 @@ export const Schemas = {
         attend: Joi.object({
             status: Joi.string().valid('attended', 'false_alarm').required().example('attended')
         })
+    },
+
+    // ---- Mínimo 2: el mapa de actividades ----
+    // Validaciones de las actividades. creadoPor no se acepta: sale del token (req.user), asi nadie
+    // puede publicar una actividad en nombre de otro. Los comentarios tampoco: iran por su propia ruta
+    activity: {
+        // Crear una actividad: todo lo del modelo menos quien la crea y los comentarios
+        create: Joi.object({
+            nombre: Joi.string().trim().max(100).required().example('Tarde de pádel'),
+            ubicacion: Joi.string().trim().max(100).required().example('Club de Pádel Castelldefels'),
+            categoria: Joi.string()
+                .valid(...ACTIVITY_CATEGORIES)
+                .required()
+                .example('deporte'),
+            coordenadas: Joi.object({
+                latitud: Joi.number().min(-90).max(90).required().example(41.2756),
+                longitud: Joi.number().min(-180).max(180).required().example(1.9867)
+            }).required(),
+            horario: Joi.string().trim().max(200).allow('').example('De lunes a viernes, de 17:00 a 22:00'),
+            cita: Joi.string().regex(OBJECT_ID).example('6ab3f2fe9c500204a7d5fa01')
+        }),
+
+        // Editar una actividad: los mismos campos, pero ninguno obligatorio (se cambia solo lo que llega).
+        // Tiene que llegar al menos uno: un body vacio no tiene sentido
+        update: Joi.object({
+            nombre: Joi.string().trim().max(100).example('Tarde de pádel'),
+            ubicacion: Joi.string().trim().max(100).example('Club de Pádel Castelldefels'),
+            categoria: Joi.string()
+                .valid(...ACTIVITY_CATEGORIES)
+                .example('deporte'),
+            coordenadas: Joi.object({
+                latitud: Joi.number().min(-90).max(90).required().example(41.2756),
+                longitud: Joi.number().min(-180).max(180).required().example(1.9867)
+            }),
+            horario: Joi.string().trim().max(200).allow('').example('Sábados por la mañana'),
+            cita: Joi.string().regex(OBJECT_ID).example('6ab3f2fe9c500204a7d5fa01')
+        }).min(1)
     }
 };
 

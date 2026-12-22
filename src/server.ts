@@ -8,6 +8,7 @@ import { StartExpireDates } from './jobs/ExpireDates';
 import Logging from './library/Logging';
 import Logger from './middleware/Logger';
 import ErrorHandler from './middleware/ErrorHandler';
+import activityRoutes from './routes/Activity';
 import authRoutes from './routes/Auth';
 import blockRoutes from './routes/Block';
 import dateRoutes from './routes/Date';
@@ -57,6 +58,7 @@ const StartServer = () => {
     router.use('/blocks', blockRoutes);
     router.use('/reports', reportRoutes);
     router.use('/alerts', safetyAlertRoutes);
+    router.use('/activities', activityRoutes);
 
     // La documentacion y el healthcheck son publicos
     router.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
